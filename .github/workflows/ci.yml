@@ -1,0 +1,39 @@
+name: Sentinel CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        go: ['1.21', '1.22']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+
+      - name: Build
+        run: go build ./...
+
+      - name: Test
+        run: go test ./... -v -count=1 -timeout 60s
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Build binary
+        run: go build -o sentinel ./cmd/sentinel/
+
+      - name: Smoke test
+        run: |
+          ./sentinel version
+          ./sentinel . --format json

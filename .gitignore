@@ -1,0 +1,29 @@
+# Build output
+sentinel.exe
+sentinel
+sentinel-mcp.exe
+*.exe
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+testdata/
+*.test
+coverage.out
+*.bak
+
+# Dependencies
+vendor/
+
+# Env
+.env
+.env.local

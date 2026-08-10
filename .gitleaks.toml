@@ -1,0 +1,38 @@
+# Sentinel project gitleaks configuration
+# Excludes documentation, examples, test fixtures, and fix guide templates
+
+[allowlist]
+  description = "Exclude docs, test fixtures, examples, and fix guide templates"
+
+  paths = [
+    '''docs/.*''',
+    '''.*\.md$''',
+    '''.*\.rst$''',
+    '''testdata/.*''',
+    '''examples/.*''',
+    '''demo/.*''',
+    '''tutorial/.*''',
+    '''internal/fix/guide\.go''',
+  ]
+
+  # Stopwords — example values that look like secrets but aren't
+  stopwords = [
+    "example",
+    "placeholder",
+    "CHANGEME",
+    "REPLACEME",
+    "YOUR_API_KEY_HERE",
+    "your-secret-key",
+    "your_api_key",
+    "sk_live_abc123",
+    "test_key",
+    "dummy",
+    "sample",
+    "xxxxxxxxxxxx",
+  ]
+
+  # Regex patterns for common non-secret matches
+  regexes = [
+    '''-----BEGIN (PUBLIC KEY|CERTIFICATE)-----''',
+    '''example_api_key_[0-9]+''',
+  ]

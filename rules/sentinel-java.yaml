@@ -1,0 +1,156 @@
+rules:
+  # ── Rule J1: SQL injection (JDBC string concat) ──
+  - id: sentinel-java-sql-injection
+    message: SQL query built with string concatenation — SQL injection risk
+    severity: ERROR
+    languages:
+      - java
+    patterns:
+      - pattern-either:
+          - pattern: $STMT.executeQuery("..." + $VAR + "...")
+          - pattern: $STMT.executeQuery('...' + $VAR + '...')
+          - pattern: $STMT.execute("..." + $VAR + "...")
+          - pattern: $STMT.executeUpdate("..." + $VAR + "...")
+    paths:
+      exclude:
+        - "**/*/test/*"
+        - "*Test*.java"
+    metadata:
+      category: sql-injection
+      cwe: "CWE-89"
+      confidence: HIGH
+
+  # ── Rule J2: Insecure deserialization ──
+  - id: sentinel-java-deserialization
+    message: ObjectInputStream.readObject() without type checking — deserialization attack
+    severity: ERROR
+    languages:
+      - java
+    patterns:
+      - pattern-either:
+          - pattern: |
+              new ObjectInputStream(...).readObject()
+          - pattern: $OIS.readObject()
+    paths:
+      exclude:
+        - "**/*/test/*"
+        - "*Test*.java"
+    metadata:
+      category: insecure-deserialization
+      cwe: "CWE-502"
+      confidence: HIGH
+
+  # ── Rule J3: XXE (XML External Entity) ──
+  - id: sentinel-java-xxe
+    message: XML parser may be vulnerable to XXE attacks
+    severity: ERROR
+    languages:
+      - java
+    patterns:
+      - pattern-either:
+          - pattern: $FACTORY.newDocumentBuilder()
+          - pattern: $FACTORY.newSAXParser()
+          - pattern: XMLReader.createXMLReader()
+    paths:
+      exclude:
+        - "**/*/test/*"
+        - "*Test*.java"
+    metadata:
+      category: xxe
+      cwe: "CWE-611"
+      confidence: MEDIUM
+
+  # ── Rule J4: Command injection ──
+  - id: sentinel-java-command-injection
+    message: Runtime.exec() with dynamic input — command injection risk
+    severity: ERROR
+    languages:
+      - java
+    patterns:
+      - pattern: Runtime.getRuntime().exec(...)
+    paths:
+      exclude:
+        - "**/*/test/*"
+        - "*Test*.java"
+    metadata:
+      category: command-injection
+      cwe: "CWE-78"
+      confidence: HIGH
+
+  # ── Rule J5: Weak crypto ──
+  - id: sentinel-java-weak-crypto
+    message: Weak cryptographic algorithm used (MD5/SHA1/DES)
+    severity: WARNING
+    languages:
+      - java
+    patterns:
+      - pattern-either:
+          - pattern: MessageDigest.getInstance("MD5")
+          - pattern: MessageDigest.getInstance("SHA1")
+          - pattern: Cipher.getInstance("DES")
+    paths:
+      exclude:
+        - "**/*/test/*"
+        - "*Test*.java"
+    metadata:
+      category: weak-crypto
+      cwe: "CWE-328"
+      confidence: HIGH
+
+  # ── Rule J6: Hardcoded credentials ──
+  - id: sentinel-java-hardcoded-secret
+    message: Hardcoded password or API key found
+    severity: ERROR
+    languages:
+      - java
+    pattern-regex: (sk_live_[a-zA-Z0-9]{10,}|AKIA[A-Z0-9]{16}|AIza[0-9A-Za-z\-_]{35}|password\s*=\s*"[^"]+")
+    paths:
+      exclude:
+        - "**/*/test/*"
+        - "*Test*.java"
+    metadata:
+      category: hardcoded-secret
+      cwe: "CWE-798"
+      confidence: HIGH
+
+  # ── Rule J7: Path traversal ──
+  - id: sentinel-java-path-traversal
+    message: File path built with user input — path traversal risk
+    severity: ERROR
+    languages:
+      - java
+    patterns:
+      - pattern-either:
+          - pattern: |
+              new FileInputStream($DIR + $NAME)
+          - pattern: |
+              new FileOutputStream($DIR + $NAME)
+          - pattern: |
+              new File($DIR + $NAME)
+    paths:
+      exclude:
+        - "**/*/test/*"
+        - "*Test*.java"
+    metadata:
+      category: path-traversal
+      cwe: "CWE-22"
+      confidence: HIGH
+
+  # ── Rule J8: Spring Security disabled ──
+  - id: sentinel-java-spring-no-security
+    message: Spring Boot app without visible security configuration
+    severity: WARNING
+    languages:
+      - java
+    patterns:
+      - pattern-either:
+          - pattern: |
+              @SpringBootApplication
+    paths:
+      exclude:
+        - "**/*/test/*"
+        - "*Test*.java"
+    metadata:
+      category: missing-auth
+      cwe: "CWE-306"
+      confidence: LOW

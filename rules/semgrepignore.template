@@ -1,0 +1,47 @@
+# Sentinel — semgrepignore 模板
+# 自动排除第三方库、编译产物和缓存目录，减少 semgrep 误报和扫描时间。
+# Sentinel 在扫描前会自动检测目标目录是否存在 .semgrepignore，不存在则复制此模板。
+
+# 依赖包
+node_modules/
+vendor/
+
+# VCS
+.git/
+.svn/
+
+# 编译产物
+dist/
+build/
+.next/
+.nuxt/
+target/
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.tox/
+.venv/
+venv/
+
+# IDE / 工具配置
+.idea/
+.vscode/
+.sass-cache/
+
+# 压缩/打包文件
+*.min.js
+*.min.css
+*.bundle.js
+*.bundle.css
+*.map
+
+# 测试覆盖率
+coverage/
+.nyc_output/
+
+# 其他
+*.log
+*.lock

@@ -1,0 +1,206 @@
+rules:
+  # ── Rule P1: Pickle deserialization ──
+  - id: sentinel-python-unsafe-pickle
+    message: pickle.loads() with untrusted data — arbitrary code execution risk
+    severity: ERROR
+    languages:
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: pickle.loads(...)
+          - pattern: pickle.load(...)
+          - pattern: cPickle.loads(...)
+          - pattern: cPickle.load(...)
+          - pattern: dill.loads(...)
+          - pattern: dill.load(...)
+    paths:
+      exclude:
+        - "**/*/test*/*"
+        - "*test*.py"
+    metadata:
+      category: insecure-deserialization
+      cwe: "CWE-502"
+      confidence: HIGH
+
+  # ── Rule P2: YAML unsafe load ──
+  - id: sentinel-python-unsafe-yaml
+    message: yaml.load() without SafeLoader — arbitrary code execution
+    severity: ERROR
+    languages:
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: yaml.load($DATA)
+          - pattern: yaml.load($DATA, ...)
+    paths:
+      exclude:
+        - "**/*/test*/*"
+        - "*test*.py"
+    metadata:
+      category: insecure-deserialization
+      cwe: "CWE-502"
+      confidence: HIGH
+
+  # ── Rule P3: Command injection ──
+  - id: sentinel-python-command-injection
+    message: Shell command with user input — command injection risk
+    severity: ERROR
+    languages:
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: os.system(...)
+          - pattern: os.popen(...)
+          - pattern: subprocess.call(..., shell=True)
+          - pattern: subprocess.Popen(..., shell=True)
+          - pattern: subprocess.run(..., shell=True)
+    paths:
+      exclude:
+        - "**/*/test*/*"
+        - "*test*.py"
+    metadata:
+      category: command-injection
+      cwe: "CWE-78"
+      confidence: HIGH
+
+  # ── Rule P4: eval/exec ──
+  - id: sentinel-python-eval-exec
+    message: eval() or exec() with dynamic input — code injection risk
+    severity: ERROR
+    languages:
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: eval(...)
+          - pattern: exec(...)
+          - pattern: compile(..., 'eval', ...)
+          - pattern: compile(..., 'exec', ...)
+    paths:
+      exclude:
+        - "**/*/test*/*"
+        - "*test*.py"
+    metadata:
+      category: code-injection
+      cwe: "CWE-95"
+      confidence: HIGH
+
+  # ── Rule P5: random for security ──
+  - id: sentinel-python-insecure-random
+    message: random module used where secrets module should be used for security
+    severity: WARNING
+    languages:
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: random.randint(...)
+          - pattern: random.choice(...)
+          - pattern: random.random()
+          - pattern: random.randrange(...)
+    paths:
+      exclude:
+        - "**/*/test*/*"
+        - "*test*.py"
+    metadata:
+      category: weak-crypto
+      cwe: "CWE-338"
+      confidence: MEDIUM
+
+  # ── Rule P6: Hardcoded secrets ──
+  - id: sentinel-python-hardcoded-secret
+    message: Hardcoded secret or API key found
+    severity: ERROR
+    languages:
+      - python
+    pattern-regex: (sk_live_[a-zA-Z0-9]{10,}|sk-proj-[a-zA-Z0-9]{10,}|AKIA[A-Z0-9]{16}|AIza[0-9A-Za-z\-_]{35}|xox[baprs]-[a-zA-Z0-9-]{10,})
+    paths:
+      exclude:
+        - "**/*/test*/*"
+        - "*test*.py"
+    metadata:
+      category: hardcoded-secret
+      cwe: "CWE-798"
+      confidence: HIGH
+
+  # ── Rule P7: SQL injection ──
+  - id: sentinel-python-sql-injection
+    message: SQL query built with string formatting — SQL injection risk
+    severity: ERROR
+    languages:
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: $CURSOR.execute("..." % $X)
+          - pattern: $CURSOR.execute('...' % $X)
+          - pattern: $CURSOR.execute(f"...{$X}...")
+          - pattern: $CURSOR.execute("..." + $X + "...")
+          - pattern: $CURSOR.execute('...' + $X + '...')
+    paths:
+      exclude:
+        - "**/*/test*/*"
+        - "*test*.py"
+    metadata:
+      category: sql-injection
+      cwe: "CWE-89"
+      confidence: HIGH
+
+  # ── Rule P8: SSL verification disabled ──
+  - id: sentinel-python-ssl-no-verify
+    message: SSL/TLS certificate verification disabled
+    severity: WARNING
+    languages:
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: requests.get(..., verify=False)
+          - pattern: requests.post(..., verify=False)
+          - pattern: requests.put(..., verify=False)
+          - pattern: $REQUESTS.request(..., verify=False)
+          - pattern: $REQUESTS.get(..., verify=False)
+    paths:
+      exclude:
+        - "**/*/test*/*"
+        - "*test*.py"
+    metadata:
+      category: ssl-verification
+      cwe: "CWE-295"
+      confidence: HIGH
+
+  # ── Rule P9: Debug mode enabled ──
+  - id: sentinel-python-debug-enabled
+    message: Flask/Django debug mode enabled — exposes internal details in production
+    severity: WARNING
+    languages:
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: app.run(debug=True)
+          - pattern: $APP.run(debug=True)
+          - pattern: DEBUG = True
+          - pattern: FLASK_DEBUG = True
+    paths:
+      exclude:
+        - "**/*/test*/*"
+        - "*test*.py"
+    metadata:
+      category: debug-exposure
+      cwe: "CWE-489"
+      confidence: HIGH
+
+  # ── Rule P10: MD5/SHA1 for passwords ──
+  - id: sentinel-python-weak-hash
+    message: Weak hash algorithm (MD5/SHA1) used — should use bcrypt/argon2 for passwords
+    severity: WARNING
+    languages:
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: hashlib.md5(...)
+          - pattern: hashlib.sha1(...)
+    paths:
+      exclude:
+        - "**/*/test*/*"
+        - "*test*.py"
+    metadata:
+      category: weak-crypto
+      cwe: "CWE-328"
+      confidence: MEDIUM

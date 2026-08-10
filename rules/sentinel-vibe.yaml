@@ -1,0 +1,273 @@
+rules:
+  # ── Rule 1: CORS wildcard origin ──
+  - id: sentinel-cors-wildcard
+    message: CORS configured with wildcard origin (*) — any website can make authenticated requests to your API
+    severity: WARNING
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern-either:
+          - pattern: |
+              cors({origin: '*'})
+          - pattern: |
+              cors({origin: "*"})
+          - pattern: |
+              cors()
+    paths:
+      exclude:
+        - "**/*/node_modules/*"
+        - "*.test.*"
+        - "*.spec.*"
+    metadata:
+      category: cors-misconfig
+      cwe: "CWE-942"
+      confidence: HIGH
+
+  # ── Rule 2: JWT decode without verify ──
+  - id: sentinel-jwt-decode-only
+    message: JWT token decoded without signature verification — attacker can forge any token
+    severity: ERROR
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern-either:
+          - pattern: jwt.decode(...)
+          - pattern: $JWT.decode(...)
+    paths:
+      exclude:
+        - "**/*/node_modules/*"
+        - "*.test.*"
+    metadata:
+      category: jwt-misconfig
+      cwe: "CWE-347"
+      confidence: HIGH
+
+  # ── Rule 3: Debug routes exposed ──
+  - id: sentinel-debug-route
+    message: Debug or development route exposed in production code
+    severity: WARNING
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern-either:
+          - pattern: $APP.use('/debug', ...)
+          - pattern: $APP.get('/debug', ...)
+          - pattern: $ROUTER.use('/debug', ...)
+          - pattern: $ROUTER.get('/debug', ...)
+          - pattern: $APP.use('/dev', ...)
+          - pattern: $APP.get('/dev', ...)
+    paths:
+      exclude:
+        - "**/*/node_modules/*"
+        - "*.test.*"
+    metadata:
+      category: debug-exposure
+      cwe: "CWE-489"
+      confidence: HIGH
+
+  # ── Rule 4: SQL string concatenation ──
+  - id: sentinel-sql-string-concat
+    message: SQL query built with string concatenation — SQL injection risk
+    severity: ERROR
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern-either:
+          - pattern: $DB.query("..." + $VAR + "...")
+          - pattern: $DB.query('...' + $VAR + '...')
+    paths:
+      exclude:
+        - "**/*/node_modules/*"
+        - "*.test.*"
+    metadata:
+      category: sql-injection
+      cwe: "CWE-89"
+      confidence: HIGH
+
+  # ── Rule 5: SQL template literal injection ──
+  - id: sentinel-sql-template-injection
+    message: SQL query uses template literal with variable interpolation — SQL injection risk
+    severity: ERROR
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $DB.query(`...${$VAR}...`)
+          - pattern: |
+              $DB.execute(`...${$VAR}...`)
+          - pattern: |
+              $POOL.query(`...${$VAR}...`)
+          - pattern: |
+              $CONN.query(`...${$VAR}...`)
+    paths:
+      exclude:
+        - "**/*/node_modules/*"
+        - "*.test.*"
+    metadata:
+      category: sql-injection
+      cwe: "CWE-89"
+      confidence: HIGH
+
+  # ── Rule 6: eval with user input ──
+  - id: sentinel-eval-execution
+    message: eval() call detected — remote code execution risk if input is user-controlled
+    severity: ERROR
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern: eval($X)
+    paths:
+      exclude:
+        - "**/*/node_modules/*"
+        - "*.test.*"
+        - "*.config.*"
+        - "*.min.*"
+    metadata:
+      category: code-injection
+      cwe: "CWE-95"
+      confidence: HIGH
+
+  # ── Rule 7: new Function() dynamic code ──
+  - id: sentinel-new-function
+    message: new Function() creates code from strings — same risk as eval()
+    severity: ERROR
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern: new Function(...)
+    paths:
+      exclude:
+        - "**/*/node_modules/*"
+        - "*.test.*"
+        - "*.config.*"
+    metadata:
+      category: code-injection
+      cwe: "CWE-95"
+      confidence: HIGH
+
+  # ── Rule 8: Plaintext password comparison ──
+  - id: sentinel-plaintext-password-compare
+    message: Password compared with plaintext equality — should use bcrypt.compare()
+    severity: ERROR
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $X.password === $Y
+          - pattern: |
+              $X.password == $Y
+          - pattern: $PWD === $USER.password
+          - pattern: $PWD == $USER.password
+    paths:
+      exclude:
+        - "**/*/node_modules/*"
+        - "*.test.*"
+    metadata:
+      category: weak-crypto
+      cwe: "CWE-256"
+      confidence: HIGH
+
+  # ── Rule 9: Supabase client without RLS ──
+  - id: sentinel-supabase-no-rls
+    message: Supabase client created — ensure RLS policies are enabled on all tables
+    severity: WARNING
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern-either:
+          - pattern: createClient($URL, $KEY)
+          - pattern: new SupabaseClient($URL, $KEY)
+    paths:
+      exclude:
+        - "**/*/node_modules/*"
+        - "*.test.*"
+    metadata:
+      category: rls-missing
+      cwe: "CWE-284"
+      confidence: MEDIUM
+
+  # ── Rule 10: Error details exposed to client ──
+  - id: sentinel-error-detail-exposure
+    message: Error response exposes internal details (stack trace, error message)
+    severity: WARNING
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern-either:
+          - pattern: |
+              res.status(500).json({error: $ERR.message, ...})
+          - pattern: |
+              res.status(500).send($ERR.stack)
+          - pattern: |
+              res.json({error: $ERR, ...})
+          - pattern: |
+              res.send($ERR.stack)
+    paths:
+      exclude:
+        - "**/*/node_modules/*"
+        - "*.test.*"
+    metadata:
+      category: information-exposure
+      cwe: "CWE-209"
+      confidence: MEDIUM
+
+  # ── Rule 11: Missing auth on API routes (Express) ──
+  - id: sentinel-missing-auth-api
+    message: API route — verify authentication is applied (heuristic, false positives expected)
+    severity: INFO
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern-either:
+          - pattern: $APP.get($ROUTE, $HANDLER)
+          - pattern: $APP.post($ROUTE, $HANDLER)
+          - pattern: $APP.put($ROUTE, $HANDLER)
+          - pattern: $APP.delete($ROUTE, $HANDLER)
+    paths:
+      exclude:
+        - "**/*/node_modules/*"
+        - "*.test.*"
+        - "**/auth/*"
+        - "**/login/*"
+        - "**/register/*"
+        - "**/public/*"
+        - "**/health/*"
+        - "**/*/examples/*"
+        - "**/*/demo/*"
+        - "**/*/tutorial/*"
+        - "**/*/hello-world/*"
+    metadata:
+      category: missing-auth
+      cwe: "CWE-306"
+      confidence: LOW
+
+  # ── Rule 12: Hardcoded credentials detection (pattern-based) ──
+  - id: sentinel-hardcoded-key-pattern
+    message: Potential hardcoded API key or token found
+    severity: ERROR
+    languages:
+      - javascript
+      - typescript
+    pattern-regex: (sk_live_[a-zA-Z0-9]{10,}|sk-proj-[a-zA-Z0-9]{10,}|xai-[a-zA-Z0-9]{10,})
+    paths:
+      exclude:
+        - "**/*/node_modules/*"
+        - "*.test.*"
+        - "*.config.*"
+    metadata:
+      category: hardcoded-secret
+      cwe: "CWE-798"
+      confidence: HIGH
